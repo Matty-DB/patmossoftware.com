@@ -12,7 +12,6 @@ import shikaku_posts as sp
 W, H, FPS, SR = 1080, 1920, 30, 44100
 sp.W = W
 ICON = Path(__file__).resolve().parents[2] / "assets" / "runflow-icon.png"
-OUT = Path(sys.argv[1])
 PINK, PURPLE = (255, 59, 115), (140, 87, 219)
 GREEN = (107, 199, 64)
 
@@ -126,19 +125,21 @@ def audio(path):
         wf.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, int(v * 32767)))) for v in buf))
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    for fno in range(round(T_TOTAL * FPS)):
-        t = fno / FPS
-        if t >= T_END:
-            img = end_card(t - T_END)
-        else:
-            img = BG.copy()
-            headline(img)
-            path(img, t)
-        sp.mark(ImageDraw.Draw(img), 1640, "app")
-        img.save(f"{tmp}/f{fno:04d}.png", compress_level=1)
-    audio(f"{tmp}/a.wav")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{tmp}/f%04d.png",
-                    "-i", f"{tmp}/a.wav", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
-                    "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(OUT)], check=True)
-print(OUT, f"{T_TOTAL:.1f}s")
+if __name__ == "__main__":
+    OUT = Path(sys.argv[1])
+    with tempfile.TemporaryDirectory() as tmp:
+        for fno in range(round(T_TOTAL * FPS)):
+            t = fno / FPS
+            if t >= T_END:
+                img = end_card(t - T_END)
+            else:
+                img = BG.copy()
+                headline(img)
+                path(img, t)
+            sp.mark(ImageDraw.Draw(img), 1640, "app")
+            img.save(f"{tmp}/f{fno:04d}.png", compress_level=1)
+        audio(f"{tmp}/a.wav")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{tmp}/f%04d.png",
+                        "-i", f"{tmp}/a.wav", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                        "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(OUT)], check=True)
+    print(OUT, f"{T_TOTAL:.1f}s")

@@ -3,7 +3,7 @@
 Changes from v1 after the first Reel's 32% hook rate: headline fully visible on frame 0,
 first rectangle lands within 0.5 s, a draining timer bar, shorter, and audio pops.
 
-Usage: python3 shikaku_short_v2.py <puzzles.json> <index> <out.mp4>
+Usage: python3 shikaku_short_v2.py <puzzles.json> <index> <out.mp4> [hook line 1] [hook line 2]
 """
 import json, math, struct, subprocess, sys, tempfile, wave
 from pathlib import Path
@@ -18,6 +18,8 @@ ICON = Path(__file__).resolve().parents[2] / "assets" / "shikaku-icon.png"
 
 p = json.loads(Path(sys.argv[1]).read_text())[int(sys.argv[2])]
 OUT = Path(sys.argv[3])
+# optional hook: two headline lines, e.g. "Hard mode." "Beat the timer?"
+HOOK = (sys.argv[4], sys.argv[5]) if len(sys.argv) > 5 else ("Can you beat", "the timer?")
 n = len(p["solution"])
 order = sorted(range(n), key=lambda i: (p["solution"][i][1], p["solution"][i][0]))
 
@@ -160,7 +162,7 @@ with tempfile.TemporaryDirectory() as tmp:
             glow = ease((t - T_SOLVED) / 0.3) if t >= T_SOLVED else 0.0
             board(img, t, glow)
             if t < T_SOLVED:
-                headline(img, [("Can you beat", 104, True), ("the timer?", 104, False)])
+                headline(img, [(HOOK[0], 104, True), (HOOK[1], 104, False)])
                 timer(img, t)
             else:
                 headline(img, [("Solved.", 120, True), ("Did you beat it?", 76, False)])
