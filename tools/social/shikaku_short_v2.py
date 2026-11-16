@@ -20,6 +20,8 @@ p = json.loads(Path(sys.argv[1]).read_text())[int(sys.argv[2])]
 OUT = Path(sys.argv[3])
 # optional hook: two headline lines, e.g. "Hard mode." "Beat the timer?"
 HOOK = (sys.argv[4], sys.argv[5]) if len(sys.argv) > 5 else ("Can you beat", "the timer?")
+# optional series badge, e.g. "PUZZLE #3"
+BADGE = sys.argv[6] if len(sys.argv) > 6 else None
 n = len(p["solution"])
 order = sorted(range(n), key=lambda i: (p["solution"][i][1], p["solution"][i][0]))
 
@@ -96,6 +98,18 @@ def headline(img, lines):
         y += size + 18
 
 
+def badge(img):
+    if not BADGE:
+        return
+    d = ImageDraw.Draw(img)
+    f = sp.font(46, "Black")
+    tw = d.textlength(BADGE, font=f)
+    x0, y0 = (W - tw) / 2 - 36, 112
+    d.rounded_rectangle([x0, y0 + 6, x0 + tw + 72, y0 + 76], 38, fill=(213, 205, 238))
+    d.rounded_rectangle([x0, y0, x0 + tw + 72, y0 + 70], 38, fill=sp.PINK)
+    d.text((x0 + 36, y0 + 10), BADGE, font=f, fill=(255, 255, 255))
+
+
 def timer(img, t):
     d = ImageDraw.Draw(img)
     x0, x1, y0 = 140, W - 140, 500
@@ -166,6 +180,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 timer(img, t)
             else:
                 headline(img, [("Solved.", 120, True), ("Did you beat it?", 76, False)])
+            badge(img)
             sp.mark(ImageDraw.Draw(img), 1640)
         img.save(f"{tmp}/f{f:04d}.png", compress_level=1)
     audio(f"{tmp}/a.wav")
