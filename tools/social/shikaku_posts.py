@@ -1,6 +1,10 @@
 """Generate unique-solution Shikaku puzzles and render Instagram posts in the Patmos style.
 
 Writes puzzle and solution PNGs (1080x1350) and a puzzles.json with the boards.
+
+Usage: python3 shikaku_posts.py <folder> [NN:level:seed ...]
+  e.g. python3 shikaku_posts.py Social/2026-12 07:hard:113 08:expert:127
+Adds to the folder's puzzles.json (keyed by puzzle number). Levels: easy, medium, hard, expert.
 """
 import json, random, sys
 from pathlib import Path
@@ -231,22 +235,43 @@ def render(p, title_top, title_rest, footer, solved, path):
     img.save(path, "PNG", optimize=True)
 
 
-if __name__ == "__main__":
-    OUT = Path(sys.argv[1])
-    OUT.mkdir(parents=True, exist_ok=True)
-    specs = [
-        ("01", 5, 5, 11, 6, 5, 8, "Warm-up", "Easy"),
-        ("02", 6, 6, 23, 8, 6, 10, "Getting there", "Medium"),
-        ("03", 7, 7, 37, 10, 7, 11, "Proper think", "Hard"),
-        ("04", 8, 8, 52, 14, 8, 12, "Weekend boss", "Expert"),
-    ]
-    meta = []
-    for key, w, h, seed, max_area, mn, mx, tag, level in specs:
+# level -> (w, h, max_area, min_rects, max_rects, tag, label)
+LEVELS = {
+    "easy": (5, 5, 6, 5, 8, "Warm-up", "Easy"),
+    "medium": (6, 6, 8, 6, 10, "Getting there", "Medium"),
+    "hard": (7, 7, 10, 7, 11, "Proper think", "Hard"),
+    "expert": (8, 8, 14, 8, 12, "Weekend boss", "Expert"),
+}
+ORIGINAL = ["01:easy:11", "02:medium:23", "03:hard:37", "04:expert:52"]
+
+
+def build(out, specs):
+    """Make the puzzles in specs ("NN:level:seed") and merge them into out/puzzles.json by number."""
+    out.mkdir(parents=True, exist_ok=True)
+    store = out / "puzzles.json"
+    meta = {p["key"]: p for p in json.loads(store.read_text())} if store.exists() else {}
+    used = {p["seed"]: k for k, p in meta.items()}
+    for spec in specs:
+        key, level, seed = spec.split(":")
+        key, seed = f"{int(key):02d}", int(seed)
+        if used.get(seed, key) != key:
+            sys.exit(f"seed {seed} already used by puzzle {used[seed]}; pick another")
+        w, h, max_area, mn, mx, tag, label = LEVELS[level.lower()]
         p = make_puzzle(w, h, seed, max_area, mn, mx)
-        p.update({"key": key, "level": level, "tag": tag})
+        p.update({"key": key, "level": label, "tag": tag})
         assert sum(rw * rh for _, _, rw, rh in p["solution"]) == w * h
-        render(p, "Can you", "solve this?", f"{level} · {w}×{h} · one answer", False, OUT / f"shikaku-{key}-puzzle.png")
-        render(p, "Solved", "how did you do?", "Every number is its rectangle's size", True, OUT / f"shikaku-{key}-answer.png")
-        meta.append(p)
-        print(key, level, f"{w}x{h}", len(p["clues"]), "rects, unique, attempts", p["attempts"])
-    (OUT / "puzzles.json").write_text(json.dumps(meta, indent=1))
+        render(p, "Can you", "solve this?", f"{label} · {w}×{h} · one answer", False, out / f"shikaku-{key}-puzzle.png")
+        render(p, "Solved", "how did you do?", "Every number is its rectangle's size", True, out / f"shikaku-{key}-answer.png")
+        meta[key] = p
+        print(key, label, f"{w}x{h}", len(p["clues"]), "rects, unique, seed", seed, "attempts", p["attempts"])
+    store.write_text(json.dumps([meta[k] for k in sorted(meta)], indent=1))
+
+
+if __name__ == "__main__":
+    # Usage: python3 shikaku_posts.py <folder> [NN:level:seed ...]
+    #   e.g. python3 shikaku_posts.py Social/2026-12 07:hard:113 08:expert:127
+    # New puzzles are added to <folder>/puzzles.json (same number = replaced).
+    # No specs = the original four. Levels: easy, medium, hard, expert.
+    if len(sys.argv) < 2:
+        sys.exit("usage: shikaku_posts.py <folder> [NN:level:seed ...]")
+    build(Path(sys.argv[1]), sys.argv[2:] or ORIGINAL)

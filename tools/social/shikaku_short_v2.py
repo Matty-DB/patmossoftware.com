@@ -3,7 +3,10 @@
 Changes from v1 after the first Reel's 32% hook rate: headline fully visible on frame 0,
 first rectangle lands within 0.5 s, a draining timer bar, shorter, and audio pops.
 
-Usage: python3 shikaku_short_v2.py <puzzles.json> <index> <out.mp4> [hook line 1] [hook line 2]
+Usage: python3 shikaku_short_v2.py <puzzles.json> <which> <out.mp4> [hook line 1] [hook line 2] [badge]
+  <which>: p5 = puzzle number 5 (its "key" in puzzles.json), or a plain 0-based position.
+  e.g. python3 shikaku_short_v2.py Social/2026-12/puzzles.json p7 short-07-hard.mp4 "Hard mode." "Beat the timer?" "PUZZLE #7"
+ffmpeg must be on PATH (brew install ffmpeg).
 """
 import json, math, struct, subprocess, sys, tempfile, wave
 from pathlib import Path
@@ -16,7 +19,16 @@ W, H, FPS, SR = 1080, 1920, 30, 44100
 sp.W = W
 ICON = Path(__file__).resolve().parents[2] / "assets" / "shikaku-icon.png"
 
-p = json.loads(Path(sys.argv[1]).read_text())[int(sys.argv[2])]
+_all = json.loads(Path(sys.argv[1]).read_text())
+_which = sys.argv[2]
+if _which.lower().startswith("p"):
+    _key = f"{int(_which[1:]):02d}"
+    _hit = [q for q in _all if q.get("key") == _key]
+    if not _hit:
+        sys.exit(f"no puzzle {_key} in {sys.argv[1]} (have: {', '.join(q.get('key', '?') for q in _all)})")
+    p = _hit[0]
+else:
+    p = _all[int(_which)]
 OUT = Path(sys.argv[3])
 # optional hook: two headline lines, e.g. "Hard mode." "Beat the timer?"
 HOOK = (sys.argv[4], sys.argv[5]) if len(sys.argv) > 5 else ("Can you beat", "the timer?")
