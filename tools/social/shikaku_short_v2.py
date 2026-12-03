@@ -3,7 +3,7 @@
 Changes from v1 after the first Reel's 32% hook rate: headline fully visible on frame 0,
 first rectangle lands within 0.5 s, a draining timer bar, shorter, and audio pops.
 
-Usage: python3 shikaku_short_v2.py <puzzles.json> <which> <out.mp4> [hook line 1] [hook line 2] [badge]
+Usage: python3 shikaku_short_v2.py <puzzles.json> <which> <out.mp4> [hook line 1] [hook line 2] [badge] [follow line]
   <which>: p5 = puzzle number 5 (its "key" in puzzles.json), or a plain 0-based position.
   e.g. python3 shikaku_short_v2.py Social/2026-12/puzzles.json p7 short-07-hard.mp4 "Hard mode." "Beat the timer?" "PUZZLE #7"
 ffmpeg must be on PATH (brew install ffmpeg).
@@ -34,13 +34,15 @@ OUT = Path(sys.argv[3])
 HOOK = (sys.argv[4], sys.argv[5]) if len(sys.argv) > 5 else ("Can you beat", "the timer?")
 # optional series badge, e.g. "PUZZLE #3"
 BADGE = sys.argv[6] if len(sys.argv) > 6 else None
+# optional follow line on the end card, e.g. "New puzzle every Mon & Thu"
+FOLLOW = sys.argv[7] if len(sys.argv) > 7 else None
 n = len(p["solution"])
 order = sorted(range(n), key=lambda i: (p["solution"][i][1], p["solution"][i][0]))
 
 START, STEP, POP = 0.25, 0.95, 0.25
 T_SOLVED = START + (n - 1) * STEP + POP
 T_END = T_SOLVED + 1.5
-T_TOTAL = T_END + 1.6
+T_TOTAL = T_END + (2.4 if FOLLOW else 1.6)  # longer end card when there is a follow line to read
 lands = [START + i * STEP + POP for i in range(n)]
 
 BG = Image.new("RGB", (W, H))
@@ -149,6 +151,13 @@ def end_card(t):
     d = ImageDraw.Draw(img)
     sp.centered(d, 1170, "Free on iPhone", sp.font(72, "Heavy"), sp.INK_DARK)
     sp.centered(d, 1270, "Link in bio", sp.font(44, "Bold"), sp.INK)
+    if FOLLOW:
+        f = sp.font(46, "Heavy")
+        tw = d.textlength(FOLLOW, font=f)
+        px, py, ph = (W - tw) / 2 - 44, 1400, 96
+        d.rounded_rectangle([px, py, px + tw + 88, py + ph], ph // 2, fill=sp.PINK)
+        d.text((px + 44, py + ph / 2), FOLLOW, font=f, fill=(255, 255, 255), anchor="lm")
+        sp.centered(d, 1530, "Follow so you don't miss it", sp.font(40, "Bold"), sp.INK)
     sp.mark(d, 1640)
     return img
 
