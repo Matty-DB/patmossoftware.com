@@ -12,6 +12,7 @@ a change goes out.
 ```
 /                              RunFlow-first home, puzzle apps below
 /shikaku/                      the app page
+/ai-running-plan/              guide: get a running plan from an AI chat into RunFlow
 /blog/                         post index
 /blog/<slug>/                  a post
 /support/                      support and FAQ (linked from the App Store)
