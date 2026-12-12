@@ -72,7 +72,7 @@ Optional AAAA for IPv6: `2606:50c0:8000::153`, `…8001::153`, `…8002::153`,
 ## Screenshots
 
 `shikaku/img/*.png` are resized from the App Store captures in the
-`shikaku-game` repo (`AppStore/Screenshots/6.5-inch/`), scaled to 600px wide.
+`shikaku-game` repo (`../apps/games/shikaku-game`) (`AppStore/Screenshots/6.5-inch/`), scaled to 600px wide.
 Capture them from the simulator rather than a phone, because the status bar can only
 be frozen on the simulator, so a real device leaves the actual time, battery
 and carrier in the shot.
